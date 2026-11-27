@@ -1,0 +1,272 @@
+{
+  "info": {
+    "name": "UnQue 2.0 - College Appointment API (EC2 + DocumentDB)",
+    "description": "End-to-end Postman collection covering the full 10-step Student & Professor appointment flow.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5001" },
+    { "key": "studentA1Token", "value": "" },
+    { "key": "studentA1Id", "value": "" },
+    { "key": "studentA2Token", "value": "" },
+    { "key": "studentA2Id", "value": "" },
+    { "key": "profToken", "value": "" },
+    { "key": "profId", "value": "" },
+    { "key": "slot1Id", "value": "" },
+    { "key": "freeSlotId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "0. Health Check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/health"
+      }
+    },
+    {
+      "name": "1a. Register Student A1",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Student A1\",\n  \"email\": \"student.a1@college.edu\",\n  \"password\": \"pass1234\",\n  \"confirmPassword\": \"pass1234\",\n  \"role\": \"student\"\n}"
+        },
+        "url": "{{baseUrl}}/users/register"
+      }
+    },
+    {
+      "name": "1b. Login Student A1",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const data = pm.response.json();",
+              "if (data.token) pm.collectionVariables.set('studentA1Token', data.token);",
+              "if (data.id) pm.collectionVariables.set('studentA1Id', data.id);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"student.a1@college.edu\",\n  \"password\": \"pass1234\"\n}"
+        },
+        "url": "{{baseUrl}}/users/login"
+      }
+    },
+    {
+      "name": "2a. Register Professor P1",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Professor P1\",\n  \"email\": \"prof.p1@college.edu\",\n  \"password\": \"pass1234\",\n  \"confirmPassword\": \"pass1234\",\n  \"role\": \"professor\"\n}"
+        },
+        "url": "{{baseUrl}}/users/register"
+      }
+    },
+    {
+      "name": "2b. Login Professor P1",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const data = pm.response.json();",
+              "if (data.token) pm.collectionVariables.set('profToken', data.token);",
+              "if (data.id) pm.collectionVariables.set('profId', data.id);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"prof.p1@college.edu\",\n  \"password\": \"pass1234\"\n}"
+        },
+        "url": "{{baseUrl}}/users/login"
+      }
+    },
+    {
+      "name": "3a. Professor P1 Adds Slot 1 (for T1 & T2)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const data = pm.response.json();",
+              "if (data.availability && data.availability._id) {",
+              "  pm.collectionVariables.set('slot1Id', data.availability._id);",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{profToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"startTime\": \"2026-12-01T10:00:00.000Z\",\n  \"endTime\": \"2026-12-01T12:00:00.000Z\"\n}"
+        },
+        "url": "{{baseUrl}}/professor/availability"
+      }
+    },
+    {
+      "name": "3b. Professor P1 Adds Free Slot 2 (to update later)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const data = pm.response.json();",
+              "if (data.availability && data.availability._id) {",
+              "  pm.collectionVariables.set('freeSlotId', data.availability._id);",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{profToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"startTime\": \"2026-12-01T14:00:00.000Z\",\n  \"endTime\": \"2026-12-01T15:00:00.000Z\"\n}"
+        },
+        "url": "{{baseUrl}}/professor/availability"
+      }
+    },
+    {
+      "name": "4. Student A1 Views Available Slots for Professor P1",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{studentA1Token}}" }
+        ],
+        "url": "{{baseUrl}}/general/professor/{{profId}}/availability"
+      }
+    },
+    {
+      "name": "5. Student A1 Books Appointment for T1",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{studentA1Token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"professorId\": \"{{profId}}\",\n  \"time\": \"2026-12-01T10:30:00.000Z\"\n}"
+        },
+        "url": "{{baseUrl}}/general/book"
+      }
+    },
+    {
+      "name": "6a. Register Student A2",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Student A2\",\n  \"email\": \"student.a2@college.edu\",\n  \"password\": \"pass1234\",\n  \"confirmPassword\": \"pass1234\",\n  \"role\": \"student\"\n}"
+        },
+        "url": "{{baseUrl}}/users/register"
+      }
+    },
+    {
+      "name": "6b. Login Student A2",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const data = pm.response.json();",
+              "if (data.token) pm.collectionVariables.set('studentA2Token', data.token);",
+              "if (data.id) pm.collectionVariables.set('studentA2Id', data.id);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"student.a2@college.edu\",\n  \"password\": \"pass1234\"\n}"
+        },
+        "url": "{{baseUrl}}/users/login"
+      }
+    },
+    {
+      "name": "7. Student A2 Books Appointment for T2",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{studentA2Token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"professorId\": \"{{profId}}\",\n  \"time\": \"2026-12-01T11:30:00.000Z\"\n}"
+        },
+        "url": "{{baseUrl}}/general/book"
+      }
+    },
+    {
+      "name": "8. Professor P1 Updates Free Slot Timing [NEW API]",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{profToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"startTime\": \"2026-12-01T15:00:00.000Z\",\n  \"endTime\": \"2026-12-01T16:30:00.000Z\"\n}"
+        },
+        "url": "{{baseUrl}}/professor/availability/{{freeSlotId}}"
+      }
+    },
+    {
+      "name": "9. Professor P1 Cancels Appointment with Student A1",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{profToken}}" }
+        ],
+        "url": "{{baseUrl}}/professor/cancel-appointments/{{studentA1Id}}"
+      }
+    },
+    {
+      "name": "10. Student A1 Checks Pending Appointments (None Left)",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{studentA1Token}}" }
+        ],
+        "url": "{{baseUrl}}/general/appointments"
+      }
+    }
+  ]
+}

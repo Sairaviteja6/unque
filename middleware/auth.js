@@ -20,7 +20,7 @@ const authMiddleware = async (req, res, next) => {
 
 const profMiddleware = async(req,res,next) => {
     if (req.user.role !== "professor") {
-        return next(new HttpError("Access denied, only professors can add availability", 403));
+        return next(new HttpError("Access denied, only professors can perform this action", 403));
       }
       next();
     };
